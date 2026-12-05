@@ -76,23 +76,25 @@ footer p{margin:.25rem 0}
 
   <section id="menu">
     <h2>Menu</h2>
-    <p class="note">Prices include tax. Two menus rotate, with an off week between each bake.</p>
+    <p class="note">Prices include tax. The menu alternates every other Saturday.</p>
 
     <!-- EDIT: names, descriptions, and prices below are placeholders -->
     <div class="menu-block" id="menu-a">
-      <div class="menu-head"><h3>Menu A</h3><span class="tag"></span></div>
+      <div class="menu-head"><h3>Baguette menu</h3><span class="tag"></span></div>
       <ul class="items">
         <li><div><div class="name">Sourdough loaf</div><div class="desc">Long-fermented country loaf with a blistered crust.</div></div><div class="price">$12</div></li>
         <li><div><div class="name">Demi-baguette</div><div class="desc">Crisp crust, open and tender crumb.</div></div><div class="price">$4</div></li>
+        <li><div><div class="name">Focaccia slice</div><div class="desc">Olive oil, flaky salt, and a crisp golden edge.</div></div><div class="price">$5</div></li>
         <li><div><div class="name">Chocolate chip cookie</div><div class="desc">Chewy with loads of chocolate, egg-free.</div></div><div class="price">$3.50<span class="deal">2 for $6</span></div></li>
       </ul>
     </div>
 
     <div class="menu-block" id="menu-b">
-      <div class="menu-head"><h3>Menu B</h3><span class="tag"></span></div>
+      <div class="menu-head"><h3>Epi menu</h3><span class="tag"></span></div>
       <ul class="items">
         <li><div><div class="name">Sourdough loaf</div><div class="desc">Long-fermented country loaf with a blistered crust.</div></div><div class="price">$12</div></li>
         <li><div><div class="name">Demi-epi</div><div class="desc">Wheat-stalk shaped, crisp, and made for tearing.</div></div><div class="price">$4</div></li>
+        <li><div><div class="name">Focaccia slice</div><div class="desc">Olive oil, flaky salt, and a crisp golden edge.</div></div><div class="price">$5</div></li>
         <li><div><div class="name">Oatmeal raisin cookie</div><div class="desc">Bryan's favorite cookie, egg-free.</div></div><div class="price">$3.50<span class="deal">2 for $6</span></div></li>
       </ul>
     </div>
@@ -122,8 +124,11 @@ footer p{margin:.25rem 0}
 <script>
 /* EDIT THESE */
 var CONFIG = {
-  live: false,                      // set to true when ready to show pickup dates
-  firstBakeDate: "2026-10-10",      // a Saturday: the first pickup of Menu A (YYYY-MM-DD)
+  live: true,                       // false shows "Opening soon" with no dates
+  rotationStart: "2026-12-19",      // a Saturday: pickups repeat every 14 days from here (YYYY-MM-DD)
+  rotationStartMenu: "b",           // menu on that date: "a" = baguette, "b" = epi
+  oneOffPickups: [{date: "2026-12-12", menu: "a"}],  // extra pickups outside the 14-day rhythm
+  skipDates: [],                    // pickups to cancel, e.g. ["2026-01-30"]; the menu order carries on
   pickupWindow: "10:00 am to 12:00 pm",
   orderDeadline: "Wednesday at 8 pm",
   phone: "+15555550123",            // digits with country code
@@ -148,32 +153,40 @@ var CONFIG = {
     return;
   }
 
-  // schedule: bake every 14 days, alternating Menu A and Menu B
+  // schedule: pickup every 14 days, alternating menus; skipped dates don't use up a menu
+  var names = {a: "Baguette menu", b: "Epi menu"};
   var now = new Date(); var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  var start = parse(CONFIG.firstBakeDate);
-  var n = Math.max(0, Math.ceil((today - start) / (14 * DAY)));
-  var next = new Date(start.getTime() + n * 14 * DAY);
-  next = new Date(next.getFullYear(), next.getMonth(), next.getDate());
-  var menu = n % 2 === 0 ? "a" : "b", other = menu === "a" ? "b" : "a";
-  var daysAway = Math.round((next - today) / DAY);
-
-  var el = document.getElementById("status");
-  var line, sub;
-  if (daysAway <= 7) {
-    line = daysAway === 0 ? "Pickup is today" : "Pickup this " + fmt(next);
-    sub = "Menu " + menu.toUpperCase() + ", " + CONFIG.pickupWindow + ". Order by " + CONFIG.orderDeadline + ".";
-  } else {
-    line = "Off week. Next pickup " + fmt(next);
-    sub = "Menu " + menu.toUpperCase() + ", " + CONFIG.pickupWindow + ".";
+  var start = parse(CONFIG.rotationStart);
+  var startMenu = CONFIG.rotationStartMenu, otherMenu = startMenu === "a" ? "b" : "a";
+  function keyOf(d){return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);}
+  var list = [], count = 0;
+  for (var i = 0; i < 80; i++) {
+    var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 14 * i);
+    if (CONFIG.skipDates.indexOf(keyOf(d)) !== -1) continue;
+    list.push({date: d, menu: count % 2 === 0 ? startMenu : otherMenu});
+    count++;
   }
-  el.innerHTML = '<p class="when"></p><p class="small"></p>';
-  el.querySelector(".when").textContent = line;
-  el.querySelector(".small").textContent = sub;
+  CONFIG.oneOffPickups.forEach(function(o){
+    var d = parse(o.date);
+    if (CONFIG.skipDates.indexOf(keyOf(d)) === -1) list.push({date: d, menu: o.menu});
+  });
+  list.sort(function(x, y){return x.date - y.date;});
+  var upcoming = list.filter(function(u){return u.date >= today;}).slice(0, 4);
+  var first = upcoming[0];
+  var isToday = Math.round((first.date - today) / DAY) === 0;
+  var el = document.getElementById("status");
+  el.innerHTML = '<p class="when"></p><p class="small"></p><p class="small later"></p>';
+  el.querySelector(".when").textContent = isToday ? "Pickup is today" : "Next pickup: " + fmt(first.date);
+  el.querySelector(".small").textContent = names[first.menu] + ", " + CONFIG.pickupWindow + ". Order by " + CONFIG.orderDeadline + ".";
+  var short = function(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
+  el.querySelector(".later").textContent = "After that: " + upcoming.slice(1).map(function(u){return short(u.date) + " (" + names[u.menu].toLowerCase() + ")";}).join(", ") + ".";
 
-  var tagNow = document.querySelector("#menu-" + menu + " .tag");
-  tagNow.textContent = daysAway <= 7 ? "This week" : "Next bake";
-  tagNow.classList.add("now");
-  document.querySelector("#menu-" + other + " .tag").textContent = "Following bake";
+  ["a", "b"].forEach(function(k){
+    var u = upcoming.filter(function(x){return x.menu === k;})[0];
+    var tag = document.querySelector("#menu-" + k + " .tag");
+    if (u) { tag.textContent = "Next: " + short(u.date); }
+  });
+  document.querySelector("#menu-" + first.menu + " .tag").classList.add("now");
 })();
 </script>
 </body>
