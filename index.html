@@ -75,35 +75,9 @@ footer p{margin:.25rem 0}
     <p class="small">Pickup is every other Thursday afternoon.</p>
   </div>
 
-  <section id="menu">
-    <h2>Menu</h2>
-    <p class="note">Prices include tax. The menu alternates every other Thursday.</p>
-
-    <!-- EDIT: names, descriptions, and prices below are placeholders -->
-    <div class="menu-block" id="menu-a">
-      <div class="menu-head"><h3>Baguette menu</h3><span class="tag"></span></div>
-      <ul class="items">
-        <li><div><div class="name">Sourdough loaf</div><div class="desc">Long-fermented country loaf with a blistered crust.</div></div><div class="price">$12</div></li>
-        <li><div><div class="name">Demi-baguette</div><div class="desc">Crisp crust, open and tender crumb.</div></div><div class="price">$4</div></li>
-        <li><div><div class="name">Focaccia slice</div><div class="desc">Olive oil, flaky salt, and a crisp golden edge.</div></div><div class="price">$3</div></li>
-        <li><div><div class="name">Chocolate chip cookie</div><div class="desc">Chewy with loads of chocolate, egg-free.</div></div><div class="price">$3.50<span class="deal">2 for $6</span></div></li>
-      </ul>
-    </div>
-
-    <div class="menu-block" id="menu-b">
-      <div class="menu-head"><h3>Epi menu</h3><span class="tag"></span></div>
-      <ul class="items">
-        <li><div><div class="name">Sourdough loaf</div><div class="desc">Long-fermented country loaf with a blistered crust.</div></div><div class="price">$12</div></li>
-        <li><div><div class="name">Demi-epi</div><div class="desc">Wheat-stalk shaped, crisp, and made for tearing.</div></div><div class="price">$4</div></li>
-        <li><div><div class="name">Focaccia slice</div><div class="desc">Olive oil, flaky salt, and a crisp golden edge.</div></div><div class="price">$3</div></li>
-        <li><div><div class="name">Oatmeal raisin cookie</div><div class="desc">Bryan's favorite cookie, egg-free.</div></div><div class="price">$3.50<span class="deal">2 for $6</span></div></li>
-      </ul>
-    </div>
-  </section>
-
   <section id="order" class="order">
     <h2>Order</h2>
-    <p class="note">Everything is baked to order, so please pre-order.</p>
+    <p class="note">Everything is baked to order, so please pre-order. Prices include tax.</p>
 
     <!-- Live reservations (shown when the order system is connected) -->
     <div id="reserve" hidden></div>
@@ -222,12 +196,6 @@ var CONFIG = {
   var short = function(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
   el.querySelector(".later").textContent = "After that: " + upcoming.slice(1).map(function(u){return short(u.date) + " (" + names[u.menu].toLowerCase() + ")";}).join(", ") + ".";
 
-  ["a", "b"].forEach(function(k){
-    var u = upcoming.filter(function(x){return x.menu === k;})[0];
-    var tag = document.querySelector("#menu-" + k + " .tag");
-    if (u) { tag.textContent = "Next: " + short(u.date); }
-  });
-  document.querySelector("#menu-" + first.menu + " .tag").classList.add("now");
 })();
 </script>
 </body>
