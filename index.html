@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dillon Bakery Co. | Egg-free bread and pastry, Pleasanton CA</title>
-<meta name="description" content="Small-batch, egg-free bread and pastry baked in Pleasanton, California. Pre-order for Saturday pickup.">
+<meta name="description" content="Small-batch, egg-free bread and pastry baked in Pleasanton, California. Pre-order for Thursday afternoon pickup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
@@ -71,12 +71,12 @@ footer p{margin:.25rem 0}
   </header>
 
   <div class="status" id="status" aria-live="polite">
-    <p class="small">Pickup is every other Saturday.</p>
+    <p class="small">Pickup is every other Thursday afternoon.</p>
   </div>
 
   <section id="menu">
     <h2>Menu</h2>
-    <p class="note">Prices include tax. The menu alternates every other Saturday.</p>
+    <p class="note">Prices include tax. The menu alternates every other Thursday.</p>
 
     <!-- EDIT: names, descriptions, and prices below are placeholders -->
     <div class="menu-block" id="menu-a">
@@ -103,12 +103,11 @@ footer p{margin:.25rem 0}
   <section id="order" class="order">
     <h2>How to order</h2>
     <p class="note">Everything is baked to order, so please pre-order.</p>
-    <p>Text or email me what you'd like before the order deadline. I'll confirm your order and pickup time.</p>
-    <p>Pick up during the Saturday window, and pay by Venmo when you arrive or ahead of time.</p>
+    <p>Text me what you'd like before the order deadline. I'll confirm your order and pickup time.</p>
+    <p>Pick up during the Thursday afternoon window, and pay by Venmo when you arrive or ahead of time.</p>
     <p>My address is shared with your confirmation.</p>
     <div class="contact">
       <a class="btn" id="btn-text" href="#">Text to order</a>
-      <a class="btn" id="btn-email" href="#">Email to order</a>
       <a class="btn" id="btn-venmo" href="#">Pay on Venmo</a>
     </div>
   </section>
@@ -125,15 +124,14 @@ footer p{margin:.25rem 0}
 /* EDIT THESE */
 var CONFIG = {
   live: true,                       // false shows "Opening soon" with no dates
-  rotationStart: "2026-12-19",      // a Saturday: pickups repeat every 14 days from here (YYYY-MM-DD)
+  rotationStart: "2026-12-17",      // a Thursday: pickups repeat every 14 days from here (YYYY-MM-DD)
   rotationStartMenu: "b",           // menu on that date: "a" = baguette, "b" = epi
-  oneOffPickups: [{date: "2026-12-12", menu: "a"}],  // extra pickups outside the 14-day rhythm
+  oneOffPickups: [],                // extra pickups outside the 14-day rhythm, e.g. [{date: "2027-01-07", menu: "a"}]
   skipDates: [],                    // pickups to cancel, e.g. ["2026-01-30"]; the menu order carries on
-  pickupWindow: "10:00 am to 12:00 pm",
-  orderDeadline: "Wednesday at 8 pm",
-  phone: "+15555550123",            // digits with country code
-  email: "hello@dillonbakery.com",
-  venmo: "YOUR-VENMO-HANDLE"
+  pickupWindow: "3:00 to 6:00 pm",
+  orderDeadline: "Tuesday at 5 pm",
+  phone: "+19253076658",            // digits with country code
+  venmo: "dillonbakeryco"
 };
 
 (function(){
@@ -143,7 +141,6 @@ var CONFIG = {
 
   // contact links
   document.getElementById("btn-text").href = "sms:" + CONFIG.phone;
-  document.getElementById("btn-email").href = "mailto:" + CONFIG.email + "?subject=" + encodeURIComponent("Pre-order");
   document.getElementById("btn-venmo").href = "https://venmo.com/u/" + CONFIG.venmo;
 
   // before launch: hide dates
