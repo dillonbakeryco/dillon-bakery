@@ -61,6 +61,7 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0 4rem;text-align:center;
 footer p{margin:.25rem 0}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 </style>
+<link rel="stylesheet" href="reserve.css">
 </head>
 <body>
 <main>
@@ -101,15 +102,33 @@ footer p{margin:.25rem 0}
   </section>
 
   <section id="order" class="order">
-    <h2>How to order</h2>
+    <h2>Order</h2>
     <p class="note">Everything is baked to order, so please pre-order.</p>
-    <p>Text me what you'd like before the order deadline. I'll confirm your order and pickup time.</p>
-    <p>Pick up during the Thursday afternoon window, and pay by Venmo when you arrive or ahead of time.</p>
-    <p>My address is shared with your confirmation.</p>
-    <div class="contact">
-      <a class="btn" id="btn-text" href="#">Text to order</a>
-      <a class="btn" id="btn-venmo" href="#">Pay on Venmo</a>
+
+    <!-- Live reservations (shown when the order system is connected) -->
+    <div id="reserve" hidden></div>
+    <p id="order-help" class="note" hidden style="margin-top:1.5rem">Questions? <a id="link-text" href="#">Text me</a>. My address is shared with your confirmation.</p>
+
+    <!-- Fallback: order by text -->
+    <div id="order-text">
+      <p>Text me what you'd like before the order deadline. I'll confirm your order and pickup time.</p>
+      <p>Pick up during the Thursday afternoon window, and pay by Venmo when you arrive or ahead of time.</p>
+      <p>My address is shared with your confirmation.</p>
+      <div class="contact">
+        <a class="btn" id="btn-text" href="#">Text to order</a>
+        <a class="btn" id="btn-venmo" href="#">Pay on Venmo</a>
+      </div>
     </div>
+  </section>
+
+  <section id="special" class="order">
+    <h2>Special and large orders</h2>
+    <p class="note">Parties, holidays, or something not on the menu.</p>
+    <p>Tell me what you have in mind, how many people, and the date you need it. I'll let you know what's possible. Please ask at least a week ahead.</p>
+    <div class="contact">
+      <a class="btn" id="btn-special" href="#">Email a request</a>
+    </div>
+    <p class="note" id="special-addr" style="margin-top:1rem"></p>
   </section>
 
   <footer>
@@ -120,6 +139,7 @@ footer p{margin:.25rem 0}
 
 </main>
 
+<script src="reserve.js"></script>
 <script>
 /* EDIT THESE */
 var CONFIG = {
@@ -131,7 +151,9 @@ var CONFIG = {
   pickupWindow: "3:00 to 6:00 pm",
   orderDeadline: "Tuesday at 5 pm",
   phone: "+19253076658",            // digits with country code
-  venmo: "dillonbakeryco"
+  venmo: "dillonbakeryco",
+  email: "dillonbakeryco@gmail.com", // special and large order requests go here
+  orderApi: ""                      // paste the Apps Script web app URL here to turn on online reservations
 };
 
 (function(){
@@ -142,6 +164,28 @@ var CONFIG = {
   // contact links
   document.getElementById("btn-text").href = "sms:" + CONFIG.phone;
   document.getElementById("btn-venmo").href = "https://venmo.com/u/" + CONFIG.venmo;
+  document.getElementById("link-text").href = "sms:" + CONFIG.phone;
+
+  // special and large orders: opens an email with a short template
+  var body = "Hi! I'd like to ask about a special order.\n\nDate needed:\nNumber of people:\nWhat I'm looking for:\nPhone:\n";
+  document.getElementById("btn-special").href = "mailto:" + CONFIG.email +
+    "?subject=" + encodeURIComponent("Special order request") + "&body=" + encodeURIComponent(body);
+  document.getElementById("special-addr").textContent = "Or write to " + CONFIG.email;
+
+  // online reservations; falls back to "Text to order" if not set up or unreachable
+  if (CONFIG.orderApi && window.Reserve) {
+    var box = document.getElementById("reserve");
+    box.hidden = false;
+    document.getElementById("order-text").hidden = true;
+    Reserve.mount(box, {
+      api: CONFIG.orderApi,
+      onLoad: function(){ document.getElementById("order-help").hidden = false; },
+      onUnavailable: function(){
+        document.getElementById("order-text").hidden = false;
+        document.getElementById("order-help").hidden = true;
+      }
+    });
+  }
 
   // before launch: hide dates
   if (!CONFIG.live) {
