@@ -118,6 +118,7 @@ footer p{margin:.25rem 0}
 /* EDIT THESE */
 var CONFIG = {
   live: true,                       // false shows "Opening soon" with no dates
+  // Schedule lives in the Google Sheet now. These are only used if the Sheet can't be reached.
   rotationStart: "2026-12-17",      // a Thursday: pickups repeat every 14 days from here (YYYY-MM-DD)
   rotationStartMenu: "b",           // menu on that date: "a" = baguette, "b" = epi
   oneOffPickups: [],                // extra pickups outside the 14-day rhythm, e.g. [{date: "2027-01-07", menu: "a"}]
@@ -131,9 +132,6 @@ var CONFIG = {
 };
 
 (function(){
-  var DAY = 864e5;
-  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
-  function fmt(d){return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});}
 
   // contact links
   document.getElementById("btn-text").href = "sms:" + CONFIG.phone;
@@ -153,7 +151,7 @@ var CONFIG = {
     document.getElementById("order-text").hidden = true;
     Reserve.mount(box, {
       api: CONFIG.orderApi,
-      onLoad: function(){ document.getElementById("order-help").hidden = false; },
+      onLoad: function(d){ document.getElementById("order-help").hidden = false; if (window.showSheetSchedule) showSheetSchedule(d); },
       onUnavailable: function(){
         document.getElementById("order-text").hidden = false;
         document.getElementById("order-help").hidden = true;
@@ -168,33 +166,50 @@ var CONFIG = {
     return;
   }
 
-  // schedule: pickup every 14 days, alternating menus; skipped dates don't use up a menu
-  var names = {a: "Baguette menu", b: "Epi menu"};
-  var now = new Date(); var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // pickup status box. The Sheet is the real schedule (shown once it loads);
+  // the CONFIG schedule below is only a fallback if the Sheet can't be reached.
+  function ymdOf(d){return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);}
+  var now = new Date(); var todayKey = ymdOf(now);
+  function showStatus(items, windowText, deadlineText){
+    if (!items.length) return;
+    var first = items[0];
+    var el = document.getElementById("status");
+    el.innerHTML = '<p class="when"></p><p class="small"></p><p class="small later"></p>';
+    el.querySelector(".when").textContent = first.date === todayKey ? "Pickup is today" : "Next pickup: " + first.long;
+    el.querySelector(".small").textContent = (first.menu ? first.menu + " menu, " : "") + windowText + ". Order by " + deadlineText + ".";
+    var rest = items.slice(1);
+    el.querySelector(".later").textContent = rest.length ? "After that: " + rest.map(function(u){
+      return u.short + (u.menu ? " (" + u.menu.toLowerCase() + " menu)" : "");
+    }).join(", ") + "." : "";
+  }
+  window.showSheetSchedule = function(d){
+    if (!d.schedule || !d.schedule.length) return;
+    var dl = (d.deadlineShort || "").replace(":00", "").replace(" AM", " am").replace(" PM", " pm");
+    showStatus(d.schedule, d.window || CONFIG.pickupWindow, dl || CONFIG.orderDeadline);
+  };
+
+  // fallback: pickup every 14 days, alternating menus; skipped dates don't use up a menu
+  var names = {a: "Baguette", b: "Epi"};
+  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
   var start = parse(CONFIG.rotationStart);
   var startMenu = CONFIG.rotationStartMenu, otherMenu = startMenu === "a" ? "b" : "a";
-  function keyOf(d){return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);}
   var list = [], count = 0;
   for (var i = 0; i < 80; i++) {
     var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 14 * i);
-    if (CONFIG.skipDates.indexOf(keyOf(d)) !== -1) continue;
+    if (CONFIG.skipDates.indexOf(ymdOf(d)) !== -1) continue;
     list.push({date: d, menu: count % 2 === 0 ? startMenu : otherMenu});
     count++;
   }
   CONFIG.oneOffPickups.forEach(function(o){
     var d = parse(o.date);
-    if (CONFIG.skipDates.indexOf(keyOf(d)) === -1) list.push({date: d, menu: o.menu});
+    if (CONFIG.skipDates.indexOf(ymdOf(d)) === -1) list.push({date: d, menu: o.menu});
   });
   list.sort(function(x, y){return x.date - y.date;});
-  var upcoming = list.filter(function(u){return u.date >= today;}).slice(0, 4);
-  var first = upcoming[0];
-  var isToday = Math.round((first.date - today) / DAY) === 0;
-  var el = document.getElementById("status");
-  el.innerHTML = '<p class="when"></p><p class="small"></p><p class="small later"></p>';
-  el.querySelector(".when").textContent = isToday ? "Pickup is today" : "Next pickup: " + fmt(first.date);
-  el.querySelector(".small").textContent = names[first.menu] + ", " + CONFIG.pickupWindow + ". Order by " + CONFIG.orderDeadline + ".";
-  var short = function(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
-  el.querySelector(".later").textContent = "After that: " + upcoming.slice(1).map(function(u){return short(u.date) + " (" + names[u.menu].toLowerCase() + ")";}).join(", ") + ".";
+  showStatus(list.filter(function(u){return ymdOf(u.date) >= todayKey;}).slice(0, 4).map(function(u){
+    return {date: ymdOf(u.date), menu: names[u.menu],
+            long: u.date.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}),
+            short: u.date.toLocaleDateString("en-US",{month:"short",day:"numeric"})};
+  }), CONFIG.pickupWindow, CONFIG.orderDeadline);
 
 })();
 </script>
